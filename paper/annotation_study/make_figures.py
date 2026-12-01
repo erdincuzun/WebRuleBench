@@ -59,7 +59,7 @@ def main():
     for ext in ("pdf", "png"):
         fig.savefig(OUT / f"fig_agreement.{ext}", bbox_inches="tight")
 
-    # booktabs table of the paper (Table 3): plain measure next to the chance-corrected one at both levels
+    # booktabs table of the paper (Table 2 of the published article): plain measure next to the chance-corrected one at both levels
     tab = sorted(rows, key=lambda r: -r["content_alpha"])
     lines = [r"\begin{table}[!htb]", r"  \centering", r"  \small",
              r"  \caption{Inter-annotator agreement across " + str(len(res["sample"]["sites"])) + r" layouts ("

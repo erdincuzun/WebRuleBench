@@ -1,6 +1,8 @@
 # Annotation study and LLM experiments (paper, Section 3)
 
-Material behind the illustrative examples of the WebRuleBench paper: ten article layouts (ten news sites,
+Material behind the illustrative examples of the WebRuleBench paper (Sevinç & Uzun, *SoftwareX* 36 (2026) 103281,
+doi:[10.1016/j.softx.2026.103281](https://doi.org/10.1016/j.softx.2026.103281)); table numbers below are those of
+the published article. Ten article layouts (ten news sites,
 nine languages, 423 ground-truth pages), annotated independently by three annotators (A1–A3) and used for
 LLM experiments with five local models.
 
@@ -9,7 +11,7 @@ LLM experiments with five local models.
 | `annotator_guide_en.md` | the guideline that defines the fields (English translation) |
 | `annotator_guide.md` | the same guideline in Turkish, as given to the annotators |
 | `sample.json` | the ten layouts (top ten "Article 1" layouts by number of ground-truth pages) |
-| `analyze.py` | inter-annotator agreement: Fleiss' κ on normalized rules, Krippendorff's α on extracted content (Table 3) |
+| `analyze.py` | inter-annotator agreement: Fleiss' κ on normalized rules, Krippendorff's α on extracted content (Table 2) |
 | `make_figures.py` | the agreement figure and the LaTeX table |
 | `analyze_rules.py` | analysis of the LLM rules (Section 3.2): lost points by label, XPath class tests, regex on skeleton vs. raw page, extraction time per page; writes the results table |
 | `results/agreement.json`, `results/per_*.csv` | agreement results |
@@ -48,9 +50,9 @@ There are three levels:
 ```bash
 pip install -e .                                   # from the repository root
 export WRB_DATA_DIR=<folder with the open record and the extracted html.zip>
-python paper/annotation_study/analyze.py --annotators A1 A2 A3   # agreement (Table 3)
+python paper/annotation_study/analyze.py --annotators A1 A2 A3   # agreement (Table 2)
 python paper/annotation_study/make_figures.py                    # figure and LaTeX table (needs .[figures])
-python paper/annotation_study/rescore.py                         # rescore the saved LLM rules (Table 4 scores, coverage)
+python paper/annotation_study/rescore.py                         # rescore the saved LLM rules (Table 3 scores, coverage)
 python paper/annotation_study/reference_check.py                 # reference vs. annotators, over-extraction (Section 3)
 python paper/annotation_study/analyze_rules.py                   # rule analysis (Section 3.2), writes the results table
 ```

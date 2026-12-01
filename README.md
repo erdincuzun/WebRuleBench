@@ -2,6 +2,7 @@
 
 [![tests](https://github.com/erdincuzun/WebRuleBench/actions/workflows/tests.yml/badge.svg)](https://github.com/erdincuzun/WebRuleBench/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23142233.svg)](https://doi.org/10.5281/zenodo.23142233)
+[![Paper](https://img.shields.io/badge/SoftwareX-10.1016%2Fj.softx.2026.103281-blue)](https://doi.org/10.1016/j.softx.2026.103281)
 
 A benchmark environment for evaluating **LLM-generated web extraction rules**
 (news article title/body/date/author/images/tags, and any fields you define in
@@ -266,9 +267,28 @@ MIT — see [LICENSE](LICENSE).
 
 ## Citing
 
-If you use this software in academic work, please cite it as described in
-[CITATION.cff](CITATION.cff); the archived releases are on Zenodo,
-doi:[10.5281/zenodo.23142233](https://doi.org/10.5281/zenodo.23142233) (all versions). The regex generator extends:
+If you use WebRuleBench in academic work, please cite the article:
+
+Sevinç, B., & Uzun, E. (2026). WebRuleBench: An open-source environment for benchmarking
+LLM-generated web extraction rules against human-annotated ground truth. *SoftwareX*, 36, 103281.
+doi:[10.1016/j.softx.2026.103281](https://doi.org/10.1016/j.softx.2026.103281)
+
+```bibtex
+@article{sevinc2026webrulebench,
+  author  = {Sevin{\c{c}}, Burak and Uzun, Erdin{\c{c}}},
+  title   = {{WebRuleBench}: An open-source environment for benchmarking {LLM}-generated web
+             extraction rules against human-annotated ground truth},
+  journal = {SoftwareX},
+  volume  = {36},
+  pages   = {103281},
+  year    = {2026},
+  doi     = {10.1016/j.softx.2026.103281}
+}
+```
+
+The software is archived on Zenodo, doi:[10.5281/zenodo.23142233](https://doi.org/10.5281/zenodo.23142233)
+(all versions; the article describes version 1.1.5, doi:[10.5281/zenodo.24323186](https://doi.org/10.5281/zenodo.24323186)),
+and [CITATION.cff](CITATION.cff) has both. The regex generator extends:
 Uzun, E. (2020). A regular expression generator based on CSS selectors for
 efficient extraction from HTML pages. *Turkish Journal of Electrical
 Engineering & Computer Sciences*, 28(6), 3389–3401. doi:10.3906/elk-2004-67
