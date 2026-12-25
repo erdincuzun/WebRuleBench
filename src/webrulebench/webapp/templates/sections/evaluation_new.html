@@ -12,7 +12,7 @@
 {% block content %}
 <div class="panel" style="margin-bottom:18px">
   <div class="form-row">
-    <label class="grow">{{ T("Name (automatic if left empty)") }}<input type="text" id="fName" placeholder="{{ T('e.g. Local models — CSS and Regex') }}"></label>
+    <label class="grow">{{ T("Name (automatic if left empty)") }}<input autocomplete="off" type="text" id="fName" placeholder="{{ T('e.g. Local models — CSS and Regex') }}"></label>
     <label style="width:190px">{{ T("HTML cleaning") }}<select id="fStrategy"></select></label>
     <label style="width:220px" title="{{ T('Skeleton: tag names, classes and ids with short text hints (as in the paper). HTML: the cleaned page itself; long pages need a model and server with a large context window.') }}">{{ T("Given to the LLM") }}
       <select id="fSkeleton"><option value="enriched">{{ T("Skeleton") }}</option><option value="none">{{ T("HTML (no skeleton)") }}</option></select></label>
@@ -27,9 +27,9 @@
   <div class="form-row" style="margin-top:10px">
     <label>{{ T("Sample page") }}
       <select id="fSample"><option value="first">{{ T("The layout's first GT page") }}</option><option value="random">{{ T("Random (with seed)") }}</option></select></label>
-    <label style="width:110px;display:none" id="seedWrap">{{ T("Seed") }}<input type="text" id="fSeed" value="42"></label>
-    <label style="width:170px" title="{{ T('Maximum number of GT pages to score (empty = all)') }}">{{ T("Max pages") }}<input type="text" id="fMaxPages" placeholder="{{ T('all') }}"></label>
-    <label style="width:170px" title="{{ T('Delay between LLM calls (for rate-limited APIs)') }}">{{ T("Delay (s)") }}<input type="text" id="fDelay" value="0"></label>
+    <label style="width:110px;display:none" id="seedWrap">{{ T("Seed") }}<input autocomplete="off" type="text" id="fSeed" value="42"></label>
+    <label style="width:170px" title="{{ T('Maximum number of GT pages to score (empty = all)') }}">{{ T("Max pages") }}<input autocomplete="off" type="text" id="fMaxPages" placeholder="{{ T('all') }}"></label>
+    <label style="width:170px" title="{{ T('Delay between LLM calls (for rate-limited APIs)') }}">{{ T("Delay (s)") }}<input autocomplete="off" type="text" id="fDelay" value="0"></label>
     <label style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end" title="{{ T('Heuristic repairs of the CSS rules the LLM writes (e.g. a missing dot between class names), applied before scoring; CSS and CSS→REGEXN only. Off: the rules are scored as the model wrote them.') }}">
       <input type="checkbox" id="fRepair" style="margin:0"> {{ T("Repair CSS rules") }}</label>
   </div>
@@ -40,7 +40,7 @@
 
 <h2>{{ T("Scope") }} <span class="muted" id="scopeCount" style="font-weight:400"></span></h2>
 <div class="toolbar">
-  <input type="search" id="q" class="picker" placeholder="{{ T('Search site, layout...') }}">
+  <input autocomplete="off" type="search" id="q" class="picker" placeholder="{{ T('Search site, layout...') }}">
   <select id="fTmpl" title="{{ T('Template') }}"><option value="">{{ T("All templates") }}</option></select>
   <button type="button" class="btn sm" onclick="selectVisible(true)">{{ T("Select visible") }}</button>
   <button type="button" class="btn sm" onclick="selectVisible(false)">{{ T("Deselect visible") }}</button>

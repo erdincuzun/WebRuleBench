@@ -72,14 +72,14 @@ function render() {
   document.getElementById('editor').innerHTML = `
     ${ro ? `<p class="muted" style="margin-bottom:14px">🔒 ${T('Only an admin can edit templates — you are in view mode.')}</p>` : ''}
     <div class="form-row">
-      <label style="width:70px">${T('Icon')}<input type="text" id="fIcon" value="${Hub.esc(TPL.icon || '📄')}" style="text-align:center;font-size:16px" ${dis}></label>
-      <label class="grow">${T('Name')}<input type="text" id="fName" value="${Hub.esc(TPL.name || '')}" ${dis}></label>
+      <label style="width:70px">${T('Icon')}<input autocomplete="off" type="text" id="fIcon" value="${Hub.esc(TPL.icon || '📄')}" style="text-align:center;font-size:16px" ${dis}></label>
+      <label class="grow">${T('Name')}<input autocomplete="off" type="text" id="fName" value="${Hub.esc(TPL.name || '')}" ${dis}></label>
       <label style="width:150px">${T('Page type')}<select id="fPageType" ${dis}>
         ${pts.map(p => `<option ${p === (TPL.page_type || 'article') ? 'selected' : ''}>${Hub.esc(p)}</option>`).join('')}</select></label>
     </div>
     <div class="form-row">
       <label class="grow">${T('Description (used as the page definition in the prompt)')}
-        <input type="text" id="fDesc" value="${Hub.esc(TPL.description || '')}" ${dis}></label>
+        <input autocomplete="off" type="text" id="fDesc" value="${Hub.esc(TPL.description || '')}" ${dis}></label>
     </div>
 
     <h2>${T('Template fields')}</h2>
@@ -91,8 +91,8 @@ function render() {
           <td>${ro ? '' : `
             <button class="icon-btn" title="${T('Up')}" onclick="move(${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" title="${T('Down')}" onclick="move(${i},1)" ${i === fields.length - 1 ? 'disabled' : ''}>↓</button>`}</td>
           <td class="mono">${Hub.esc(k)}</td>
-          <td><input type="text" value="${Hub.esc(f.label || '')}" data-f="${Hub.esc(k)}" data-k="label" ${dis}></td>
-          <td><input type="text" class="wide" value="${Hub.esc(f.description || '')}" data-f="${Hub.esc(k)}" data-k="description" ${dis}></td>
+          <td><input autocomplete="off" type="text" value="${Hub.esc(f.label || '')}" data-f="${Hub.esc(k)}" data-k="label" ${dis}></td>
+          <td><input autocomplete="off" type="text" class="wide" value="${Hub.esc(f.description || '')}" data-f="${Hub.esc(k)}" data-k="description" ${dis}></td>
           <td><select data-f="${Hub.esc(k)}" data-k="type" ${dis}>${TYPES.map(x => `<option ${f.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
           <td><select data-f="${Hub.esc(k)}" data-k="metric" ${dis}>${METRICS.map(x => `<option ${f.metric === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
           <td class="center"><input type="checkbox" ${f.required ? 'checked' : ''} data-f="${Hub.esc(k)}" data-k="required" ${dis}></td>
@@ -103,7 +103,7 @@ function render() {
     </table></div>
     ${ro ? '' : `
     <div class="toolbar" style="margin-top:10px">
-      <input type="text" id="newField" placeholder="${T('new_field_name')}" style="width:200px">
+      <input autocomplete="off" type="text" id="newField" placeholder="${T('new_field_name')}" style="width:200px">
       <button class="btn" onclick="addField()">${T('+ Add field')}</button>
     </div>`}
 

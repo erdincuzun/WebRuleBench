@@ -2,12 +2,12 @@
 {% block content %}
 <div class="toolbar">
   <button type="button" class="btn primary" data-admin onclick="openSiteForm()">{{ T("+ New site") }}</button>
-  <input type="search" id="q" class="picker" placeholder="{{ T('Search domain, name or country...') }}">
+  <input autocomplete="off" type="search" id="q" class="picker" placeholder="{{ T('Search domain, name or country...') }}">
   <select id="fCountry" title="{{ T('Country') }}"></select>
   <span class="muted" id="count"></span>
   <span class="dl-settings" data-admin title="{{ T('Before a page is downloaded, the robots.txt of the site is checked and requests to one site are spaced.') }}">
     <label><input type="checkbox" id="dlRobots" onchange="saveDlSettings()"> {{ T("Check robots.txt") }}</label>
-    <label>{{ T("Pause between requests (s)") }} <input type="number" id="dlDelay" min="0" max="60" step="0.5" style="width:56px" onchange="saveDlSettings()"></label>
+    <label>{{ T("Pause between requests (s)") }} <input autocomplete="off" type="number" id="dlDelay" min="0" max="60" step="0.5" style="width:56px" onchange="saveDlSettings()"></label>
   </span>
 </div>
 <div class="table-wrap">
@@ -25,13 +25,13 @@
     </div>
     <div class="modal-content">
       <div class="form-row" id="sfUrlRow">
-        <label class="grow">{{ T("Site URL") }} *<input type="text" id="sfUrl" placeholder="{{ T('https://example.com/any-page') }}"></label>
+        <label class="grow">{{ T("Site URL") }} *<input autocomplete="off" type="text" id="sfUrl" placeholder="{{ T('https://example.com/any-page') }}"></label>
       </div>
       <div class="form-row" id="sfDomainRow">
-        <label class="grow">{{ T("Domain") }}<input type="text" id="sfDomain" readonly></label>
+        <label class="grow">{{ T("Domain") }}<input autocomplete="off" type="text" id="sfDomain" readonly></label>
       </div>
       <div class="form-row">
-        <label class="grow">{{ T("Site name") }} *<input type="text" id="sfName" placeholder="{{ T('e.g. The Guardian, BBC News') }}"></label>
+        <label class="grow">{{ T("Site name") }} *<input autocomplete="off" type="text" id="sfName" placeholder="{{ T('e.g. The Guardian, BBC News') }}"></label>
       </div>
       <div class="form-row">
         <label class="grow">{{ T("Country") }} *<select id="sfCountry"></select></label>
@@ -39,17 +39,17 @@
       <div class="muted" id="sfHint"></div>
       <div id="sfNewCountry" style="display:none">
         <div class="form-row">
-          <label class="grow">{{ T("Country name (English)") }} *<input type="text" id="ncName" placeholder="{{ T('e.g. Bulgaria') }}"></label>
-          <label style="width:110px">{{ T("ISO code") }} *<input type="text" id="ncCode" maxlength="2" placeholder="BG" style="text-transform:uppercase"></label>
+          <label class="grow">{{ T("Country name (English)") }} *<input autocomplete="off" type="text" id="ncName" placeholder="{{ T('e.g. Bulgaria') }}"></label>
+          <label style="width:110px">{{ T("ISO code") }} *<input autocomplete="off" type="text" id="ncCode" maxlength="2" placeholder="BG" style="text-transform:uppercase"></label>
         </div>
         <div class="form-row">
-          <label class="grow">{{ T("Continent") }}<input type="text" id="ncContinent" list="continentList" placeholder="{{ T('e.g. Europe') }}"></label>
-          <label style="width:110px">{{ T("Language") }}<input type="text" id="ncLang" maxlength="5" placeholder="bg"></label>
+          <label class="grow">{{ T("Continent") }}<input autocomplete="off" type="text" id="ncContinent" list="continentList" placeholder="{{ T('e.g. Europe') }}"></label>
+          <label style="width:110px">{{ T("Language") }}<input autocomplete="off" type="text" id="ncLang" maxlength="5" placeholder="bg"></label>
         </div>
         <datalist id="continentList"></datalist>
       </div>
       <div class="form-row">
-        <label class="grow">{{ T("Note") }}<input type="text" id="sfNotes" placeholder="{{ T('e.g. complex structure, loaded via JS') }}"></label>
+        <label class="grow">{{ T("Note") }}<input autocomplete="off" type="text" id="sfNotes" placeholder="{{ T('e.g. complex structure, loaded via JS') }}"></label>
       </div>
       <div class="login-err" id="sfErr"></div>
       <div class="toolbar" style="margin:0">

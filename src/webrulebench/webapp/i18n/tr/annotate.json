@@ -303,5 +303,10 @@
  "My rules": "Benim kurallarım",
  "Ground truth": "Ground truth",
  "Layout": "Layout",
- "Which rules are tested: the approved ground truth or your own annotation": "Hangi kurallar test edilir: onaylı ground truth ya da kendi annotation'ınız"
+ "Which rules are tested: the approved ground truth or your own annotation": "Hangi kurallar test edilir: onaylı ground truth ya da kendi annotation'ınız",
+ "{n} of {total} pages will be tested": "{total} sayfadan {n} tanesi test edilecek",
+ "Check the pages to test, then press \"Test\" again": "Test edilecek sayfaları işaretleyip yeniden \"Test\"e basın",
+ "There are no rules for this layout yet — write and save them in the annotation panel first.": "Bu layout için henüz kural yok — önce annotation panelinde yazıp kaydedin.",
+ "Assignment could not be saved (HTTP {status})": "Atama kaydedilemedi (HTTP {status})",
+ "{ok} pages assigned, {fail} failed: {msg}": "{ok} sayfa atandı, {fail} sayfa atanamadı: {msg}"
 }

@@ -471,7 +471,7 @@ async function llmTab(el) {
   el.innerHTML = `
   <details class="rt-details" ${chosen.length ? '' : 'open'}><summary>${T('Experiment selection — {n} / {total} selected', {n: chosen.length, total: vis.length})}</summary>
     <div class="toolbar" style="margin-top:10px">
-      <input type="text" placeholder="${T('search: model, name, group...')}" value="${esc(L.q)}" onchange="L.q=this.value;render()" style="width:220px">
+      <input autocomplete="off" type="text" placeholder="${T('search: model, name, group...')}" value="${esc(L.q)}" onchange="L.q=this.value;render()" style="width:220px">
       <button type="button" class="btn sm" onclick="llmAll(true)">${T('Select all')}</button>
       <button type="button" class="btn sm" onclick="llmAll(false)">${T('Select none')}</button>
       <label class="muted rt-check"><input type="checkbox" ${L.quick ? 'checked' : ''} onchange="L.quick=this.checked;render()"> ${T('Show saved quick tests')}</label>
@@ -606,7 +606,7 @@ async function auditTab(el) {
   el.innerHTML = `<div class="toolbar">
       ${sel('aAct', {'': T('all actions'), ...Object.fromEntries(acts.map(a => [a, a]))}, A.action, 'A.action=this.value;A.limit=100;render()')}
       ${sel('aUser', {'': T('all users'), ...Object.fromEntries(users.map(u => [u, u]))}, A.user, 'A.user=this.value;A.limit=100;render()')}
-      <input type="text" placeholder="${T('search site / details...')}" value="${esc(A.q)}" onchange="A.q=this.value;A.limit=100;render()" style="width:220px">
+      <input autocomplete="off" type="text" placeholder="${T('search site / details...')}" value="${esc(A.q)}" onchange="A.q=this.value;A.limit=100;render()" style="width:220px">
       <span class="muted">${T('{n} entries', {n: rows.length.toLocaleString(LOCALE)})}</span></div>
     ${RT.chart('chart_audit_weekly', T('Last 12 weeks — weekly event count'), () => ({
       type: 'bar', data: {labels: weeks, datasets: top.map((a, i) => ({label: a, backgroundColor: RT.color(i),

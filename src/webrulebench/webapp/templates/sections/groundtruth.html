@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="toolbar">
-  <input type="search" id="q" class="picker" placeholder="{{ T('Search domain, name or country...') }}">
+  <input autocomplete="off" type="search" id="q" class="picker" placeholder="{{ T('Search domain, name or country...') }}">
   <select id="fStatus" title="{{ T('Status') }}">
     <option value="pending">⏳ {{ T("Awaiting compilation") }}</option>
     <option value="stale">⚠ {{ T("Has updates") }}</option>

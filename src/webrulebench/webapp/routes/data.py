@@ -9,6 +9,39 @@ from webrulebench.webapp.core import *  # noqa: F401,F403 — shared helpers, pa
 bp = Blueprint("data", __name__)
 
 
+def _site_base_url(domain: str) -> str:
+    """The site's own address (sites.json), used when a page has no stored URL."""
+    for site in load_sites():
+        if site["domain"] == domain and site.get("url"):
+            return site["url"]
+    return f"https://{domain}/"
+
+
+def _page_base_url(domain: str, filename: str, soup=None) -> str:
+    """Address that relative links of a downloaded page resolve against:
+    its <base href> if any, otherwise the URL it was downloaded from (index.json), otherwise the site's address."""
+    from urllib.parse import urljoin
+    page_url = None
+    if INDEX_FILE.exists():
+        idx      = json.loads(INDEX_FILE.read_text(encoding="utf-8"))
+        page_url = (idx.get(f"raw/{domain}/{filename}") or {}).get("url")
+    page_url = page_url or _site_base_url(domain)
+    base_el  = soup.find("base", href=True) if soup is not None else None
+    if base_el and base_el["href"].strip():
+        return urljoin(page_url, base_el["href"].strip())
+    return page_url
+
+
+def _absolute_url(url: str, domain: str) -> str:
+    """A full http(s) address from what was entered: relative paths (/elektronik/...?urunno=...) and
+    protocol-relative ones (//host/...) are resolved against the site's address; full URLs stay as they are."""
+    from urllib.parse import urljoin, urlparse as _up
+    url = (url or "").strip()
+    if not url or _up(url).scheme in ("http", "https"):
+        return url
+    return urljoin(_site_base_url(domain), url)
+
+
 @bp.route("/api/sites")
 def api_sites():
     username = current_user()
@@ -223,7 +256,7 @@ def api_add_page():
     data      = request.json
     domain    = data.get("domain")
     page_type = data.get("page_type", "article")  # "article" | "listing"
-    new_url   = data.get("url", "").strip()
+    new_url   = _absolute_url(data.get("url", ""), domain)
 
     if not new_url:
         return jsonify({"success": False, "error": _t("URL cannot be empty")})
@@ -312,11 +345,17 @@ def api_extract_links():
     except Exception as e:
         return jsonify({"success": False, "error": _t("Invalid selector: {error}", error=e)})
 
+    # relative links (/elektronik/...?urunno=...) become full addresses, resolved against the source page's URL
+    from urllib.parse import urljoin, urldefrag, urlparse as _up
+    base  = _page_base_url(domain, filename, soup)
     links = []
     seen  = set()
     for el in elems:
         href = el.get("href", "").strip()
-        if not href or href.startswith("#") or href.startswith("javascript"):
+        if not href or href.startswith("#") or href.lower().startswith("javascript"):
+            continue
+        href = urldefrag(urljoin(base, href)).url
+        if _up(href).scheme not in ("http", "https"):   # mailto:, tel:, …
             continue
         if href in seen:
             continue
@@ -350,7 +389,7 @@ def api_add_page_bulk():
 
     results = []
     for url in urls:
-        url = url.strip()
+        url = _absolute_url(url, domain)
         if not url:
             continue
 

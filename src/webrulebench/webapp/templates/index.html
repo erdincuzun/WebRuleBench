@@ -649,7 +649,7 @@ body[data-mode="groundtruth"] [data-sec]:not([data-sec~="groundtruth"]) { displa
 
       <div class="form-group">
         <div class="form-label">{{ T("Layout Name") }}</div>
-        <input type="text" class="form-input" id="layoutName" placeholder="{{ T('e.g. Standard Article, Gallery Post...') }}">
+        <input autocomplete="off" type="text" class="form-input" id="layoutName" placeholder="{{ T('e.g. Standard Article, Gallery Post...') }}">
       </div>
 
       <div class="form-group">
@@ -736,7 +736,7 @@ body[data-mode="groundtruth"] [data-sec]:not([data-sec~="groundtruth"]) { displa
         <option value="^=">^= ({{ T("starts with") }})</option>
         <option value="$=">$= ({{ T("ends with") }})</option>
       </select>
-      <input type="text" id="pickerAttrVal" class="picker-attr-input" placeholder="{{ T('value') }}">
+      <input autocomplete="off" type="text" id="pickerAttrVal" class="picker-attr-input" placeholder="{{ T('value') }}">
       <button type="button" class="btn-picker confirm" onclick="pickerAttrApply()">{{ T("Add") }}</button>
     </div>
   </div>
@@ -1072,7 +1072,7 @@ function renderAssignPanel() {
     <div class="redownload-box" data-sec="data">
       <div style="font-size:11px;font-weight:600;margin-bottom:6px;color:var(--text2)">🔄 ${T('Re-download page')}</div>
       <div class="redownload-url" id="currentPageUrl">${T('Loading URL...')}</div>
-      <input class="redownload-input" id="redownloadUrl" type="text" placeholder="${T('Enter new URL...')}">
+      <input autocomplete="off" class="redownload-input" id="redownloadUrl" type="text" placeholder="${T('Enter new URL...')}">
       <button class="btn btn-secondary" style="width:100%;font-size:11px" onclick="redownloadPage()">${T('Download & update')}</button>
     </div>
     <div class="redownload-box" data-sec="data" style="margin-top:8px">
@@ -1081,7 +1081,7 @@ function renderAssignPanel() {
         ${[...new Set(Object.values(_templates).map(t => t.page_type || 'article').concat(['article','listing']))]
           .map(pt => `<option value="${pt}">${pt}</option>`).join('')}
       </select>
-      <input class="redownload-input" id="addPageUrl" type="text" placeholder="${T('Enter page URL...')}">
+      <input autocomplete="off" class="redownload-input" id="addPageUrl" type="text" placeholder="${T('Enter page URL...')}">
       <div style="display:flex;gap:6px;margin-top:0">
         <button class="btn btn-secondary" style="flex:1;font-size:11px" onclick="addPage()">${T('Download & add')}</button>
         <button class="btn btn-secondary" style="flex:1;font-size:11px;border-color:var(--accent2);color:var(--accent2)" onclick="openBulkAddModal()">⚡ ${T('Bulk add')}</button>
@@ -1097,20 +1097,34 @@ function renderAssignPanel() {
   `;
 }
 
+// Saves one page assignment; returns null on success, otherwise the error text to show
+async function _postAssign(body) {
+  try {
+    const res = await fetch('/api/page/assign', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (res.ok && data.success) return null;
+    return data.error || T('Assignment could not be saved (HTTP {status})', {status: res.status});
+  } catch (e) {
+    return T('Connection error');
+  }
+}
+
 async function assignPage() {
   const selected = document.querySelector('input[name="layoutPick"]:checked');
   if (!selected) { showToast(T('Select a layout first'), 'err'); return; }
 
-  await fetch('/api/page/assign', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      domain:    activeDomain,
-      filename:  activeFile,
-      layout_id: selected.value,
-      skipped:   false,
-    })
+  const err = await _postAssign({
+    domain:    activeDomain,
+    filename:  activeFile,
+    layout_id: selected.value,
+    skipped:   false,
   });
+  if (err) { showToast(T('Error: {msg}', {msg: err}), 'err'); return; }
 
   if (!groundTruth.page_assignments) groundTruth.page_assignments = {};
   groundTruth.page_assignments[activeFile] = { layout_id: selected.value, skipped: false };
@@ -1124,11 +1138,8 @@ async function assignPage() {
 }
 
 async function skipPage() {
-  await fetch('/api/page/assign', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ domain: activeDomain, filename: activeFile, skipped: true })
-  });
+  const err = await _postAssign({ domain: activeDomain, filename: activeFile, skipped: true });
+  if (err) { showToast(T('Error: {msg}', {msg: err}), 'err'); return; }
 
   if (!groundTruth.page_assignments) groundTruth.page_assignments = {};
   groundTruth.page_assignments[activeFile] = { layout_id: null, skipped: true };
@@ -1140,13 +1151,31 @@ async function skipPage() {
   advanceToNext();
 }
 
+// Is any rule written in a selector object (plain string, {css, xpath, regex} or a list of blocks)?
+function _hasAnyRule(selectors) {
+  const has = v => Array.isArray(v) ? v.some(has)
+    : (v && typeof v === 'object') ? Object.values(v).some(has)
+    : !!(v && String(v).trim());
+  return Object.values(selectors || {}).some(has);
+}
+
 async function runLayoutTests(layoutId) {
   if (!activeFile || !activeDomain) return;
+  const domain  = activeDomain;
+  const file    = activeFile;
   const layouts = groundTruth.layouts || {};
   const layout  = layouts[layoutId];
   if (!layout) return;
 
-  const selectors = layout.selectors || {};
+  // Rules under test: the user's own rules for this layout; the approved ground-truth rules only when the
+  // user has none yet (an annotator's view of the GT carries no rules, which gave an empty 0/0 test)
+  let selectors = {}, ruleSource = 'mine';
+  try {
+    const r = await fetch(`/api/annotate/${domain}/_?layout_id=${encodeURIComponent(layoutId)}`);
+    if (r.ok) selectors = (await r.json()).selectors || {};
+  } catch (e) {}
+  if (!_hasAnyRule(selectors)) { selectors = layout.selectors || {}; ruleSource = 'gt'; }
+  if (domain !== activeDomain || file !== activeFile) return;   // another page was opened meanwhile
 
   // Normalize all selectors into flat {key, selector} pairs
   // Support both the plain string and the array+object format
@@ -1160,40 +1189,44 @@ async function runLayoutTests(layoutId) {
     else if (v && typeof v === 'number') allFields.push({ key: f, selector: String(v) });
   });
 
-  // images: string | [{image,caption}] | [string]
+  // images: string | {css, xpath, regex} | [{image,caption}] | [string]
   const imgVal = selectors.images;
   if (imgVal) {
-    if (typeof imgVal === 'string') {
-      allFields.push({ key: 'images', selector: imgVal });
-    } else if (Array.isArray(imgVal)) {
+    if (!Array.isArray(imgVal)) {
+      const s = _cssOf(imgVal);
+      if (s) allFields.push({ key: 'images', selector: s });
+    } else {
       imgVal.forEach((b, i) => {
-        const s = typeof b === 'object' ? b.image : b;
+        const s = (b && typeof b === 'object') ? (b.css || b.image) : b;
         if (s) allFields.push({ key: `images[${i}]`, selector: s });
         if (typeof b === 'object' && b.caption) allFields.push({ key: `images_caption[${i}]`, selector: b.caption });
       });
     }
   }
 
-  // related_links: string | [{link,content}] | [string]
+  // related_links: string | {css, xpath, regex} | [{link,content}] | [string]
   const relVal = selectors.related_links;
   if (relVal) {
-    if (typeof relVal === 'string') {
-      allFields.push({ key: 'related_links', selector: relVal });
-    } else if (Array.isArray(relVal)) {
+    if (!Array.isArray(relVal)) {
+      const s = _cssOf(relVal);
+      if (s) allFields.push({ key: 'related_links', selector: s });
+    } else {
       relVal.forEach((b, i) => {
-        const s = typeof b === 'object' ? b.link : b;
+        const s = (b && typeof b === 'object') ? (b.css || b.link) : b;
         if (s) allFields.push({ key: `related_links[${i}]`, selector: s });
       });
     }
   }
 
-  // links: string | [string]
+  // links: string | {css, xpath, regex} | [string]
   const linksVal = selectors.links;
   if (linksVal) {
-    if (typeof linksVal === 'string') {
-      allFields.push({ key: 'links', selector: linksVal });
-    } else if (Array.isArray(linksVal)) {
-      linksVal.forEach((s, i) => {
+    if (!Array.isArray(linksVal)) {
+      const s = _cssOf(linksVal);
+      if (s) allFields.push({ key: 'links', selector: s });
+    } else {
+      linksVal.forEach((v, i) => {
+        const s = _cssOf(v);
         if (s && typeof s === 'string') allFields.push({ key: `links[${i}]`, selector: s });
       });
     }
@@ -1211,10 +1244,16 @@ async function runLayoutTests(layoutId) {
 
   // Show modal with loading state
   document.getElementById('testModalTitle').textContent =
-    `${layoutId} — ${layout.name} / ${activeFile}`;
+    `${layoutId} — ${layout.name} / ${file} · ${ruleSource === 'mine' ? T('My rules') : T('Ground truth')}`;
+  document.getElementById('testModalOverlay').classList.add('open');
+  if (!fieldsWithOpt.some(f => f.selector && String(f.selector).trim())) {
+    // nothing to test: say so instead of an empty "All tests passed (0/0)"
+    document.getElementById('testModalBody').innerHTML =
+      `<div class="test-summary partial">⚠️ ${T('There are no rules for this layout yet — write and save them in the annotation panel first.')}</div>`;
+    return;
+  }
   document.getElementById('testModalBody').innerHTML =
     `<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px">⏳ ${T('Running test...')}</div>`;
-  document.getElementById('testModalOverlay').classList.add('open');
 
   const results = await Promise.all(fieldsWithOpt.map(async ({ key, selector, optional }) => {
     if (!selector || !selector.trim()) {
@@ -1224,7 +1263,7 @@ async function runLayoutTests(layoutId) {
       const res  = await fetch('/api/validate', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ domain: activeDomain, filename: activeFile, selector, field: key })
+        body: JSON.stringify({ domain, filename: file, selector, field: key })
       });
       const data = await res.json();
       return { key, selector, ...data, skipped: false, optional };
@@ -1232,6 +1271,7 @@ async function runLayoutTests(layoutId) {
       return { key, selector, valid: false, message: T('Error'), skipped: false, optional };
     }
   }));
+  if (domain !== activeDomain || file !== activeFile) return;
 
   // Count pass/fail/skip
   const tested       = results.filter(r => !r.skipped);
@@ -1262,7 +1302,7 @@ async function runLayoutTests(layoutId) {
           <div class="test-info">
             ${count}
             ${preview}
-            ${!r.valid ? `<div class="test-preview" style="color:${failColor}">${r.message}</div>` : ''}
+            ${!r.valid ? `<div class="test-preview" style="color:${failColor}">${_escHtml(r.message || r.error || T('Error'))}</div>` : ''}
           </div>
         </div>`;
     }).join('');
@@ -1559,7 +1599,7 @@ function _annotFieldRow(fname) {
                regex: T('regex on the raw HTML — a single capture group') }[_annotTab];
   return `<div class="form-group">${head}${ref}
     <div class="selector-row">
-      <input type="text" class="form-input annot-rule-input ${_annotTab === 'css' ? 'modal-annot-input' : ''}" data-field="${f}" data-rule="${_annotTab}" value="${val}" placeholder="${_escAttr(ph)}">
+      <input autocomplete="off" type="text" class="form-input annot-rule-input ${_annotTab === 'css' ? 'modal-annot-input' : ''}" data-field="${f}" data-rule="${_annotTab}" value="${val}" placeholder="${_escAttr(ph)}">
       ${link}${gen}${pick}
       <button type="button" class="btn-validate" onclick="_annotTest('${f}')">Test</button>
     </div>
@@ -1775,7 +1815,7 @@ function _renderLayoutCreateForm() {
   document.getElementById('modalAnnotFormBody').innerHTML = `
     <div class="form-group">
       <div class="form-label">${T('Layout name')}</div>
-      <input type="text" class="form-input" id="newLayoutName" placeholder="${T('e.g. Standard Article, Gallery Post...')}">
+      <input autocomplete="off" type="text" class="form-input" id="newLayoutName" placeholder="${T('e.g. Standard Article, Gallery Post...')}">
     </div>
     <div class="form-group">
       <div class="form-label">${T('Template')} <span class="optional">— ${T('determines the fields to extract')}</span></div>
@@ -1918,13 +1958,13 @@ function injectRuleExtras(container) {
     block.innerHTML = `
       <div class="rule-extra-row">
         <span class="rule-tag">xpath</span>
-        <input type="text" class="form-input rule-xpath-input" placeholder="${T('Select with 🎯, suggest from CSS (↻) or type manually')}">
+        <input autocomplete="off" type="text" class="form-input rule-xpath-input" placeholder="${T('Select with 🎯, suggest from CSS (↻) or type manually')}">
         <button type="button" class="btn-xpath" title="${T('Suggest XPath from the CSS selector (verified on the page)')}">↻</button>
         <button type="button" class="btn-validate btn-rule-test" data-rule="xpath" title="${T('Test the XPath on the page and compare with CSS')}">Test</button>
       </div>
       <div class="rule-extra-row">
         <span class="rule-tag">regex</span>
-        <input type="text" class="form-input rule-regex-input" placeholder="${T('optional — regex on the raw HTML (a single capture group)')}">
+        <input autocomplete="off" type="text" class="form-input rule-regex-input" placeholder="${T('optional — regex on the raw HTML (a single capture group)')}">
         <button type="button" class="btn-validate btn-rule-test" data-rule="regex" title="${T('Test the regex on the raw HTML and compare with CSS')}">Test</button>
       </div>
       <div class="validation-result rule-extra-result" style="display:none"></div>`;
@@ -2100,7 +2140,7 @@ function _renderGTField(fname, fdef, selectors, optionalFields) {
           </label>` : ''}
         </div>
         <div class="selector-row">
-          <input type="text" class="form-input gt-sel-input" data-field="${fname}"
+          <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="${fname}"
             placeholder="${_selectorPlaceholder(fname, fdef.type)}">
           <button type="button" class="btn-validate" onclick="validateField('${fname}',this)">Test</button>
         </div>
@@ -2118,7 +2158,7 @@ function _renderGTField(fname, fdef, selectors, optionalFields) {
           </label>` : ''}
         </div>
         <div class="selector-row">
-          <input type="text" class="form-input gt-sel-input" data-field="${fname}"
+          <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="${fname}"
             placeholder="${_selectorPlaceholder(fname, fdef.type)}">
           <button type="button" class="btn-validate" onclick="validateField('${fname}',this)">Test</button>
         </div>
@@ -2144,7 +2184,7 @@ function _renderGTField(fname, fdef, selectors, optionalFields) {
         </label>` : ''}
       </div>
       <div class="selector-row">
-        <input type="text" class="form-input gt-sel-input" data-field="${fname}"
+        <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="${fname}"
           placeholder="${_selectorPlaceholder(fname, fdef.type)}">
         <button type="button" class="btn-validate" onclick="validateField('${fname}',this)">Test</button>
       </div>
@@ -2163,7 +2203,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
     <div class="form-group">
       <div class="form-label">${T('Title')}</div>
       <div class="selector-row">
-        <input type="text" class="form-input gt-sel-input" data-field="title" placeholder="h1.article-title">
+        <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="title" placeholder="h1.article-title">
         <button type="button" class="btn-validate" onclick="validateField('title',this)">Test</button>
       </div>
       <div class="validation-result" style="display:none"></div>
@@ -2171,7 +2211,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
     <div class="form-group">
       <div class="form-label">${T('Body')}</div>
       <div class="selector-row">
-        <input type="text" class="form-input gt-sel-input" data-field="body" placeholder="div.article-body" value="">
+        <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="body" placeholder="div.article-body" value="">
         <button type="button" class="btn-validate" onclick="validateField('body',this)">Test</button>
       </div>
       <div class="validation-result" style="display:none"></div>
@@ -2181,7 +2221,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
       <div class="form-group">
         <div class="form-label" style="display:flex;align-items:center">${T('Date')} ${optCb('date')}</div>
         <div class="selector-row">
-          <input type="text" class="form-input gt-sel-input" data-field="date" placeholder="time.published" value="">
+          <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="date" placeholder="time.published" value="">
           <button type="button" class="btn-validate" onclick="validateField('date',this)">Test</button>
         </div>
         <div class="validation-result" style="display:none"></div>
@@ -2189,7 +2229,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
       <div class="form-group">
         <div class="form-label" style="display:flex;align-items:center">${T('Author')} ${optCb('author')}</div>
         <div class="selector-row">
-          <input type="text" class="form-input gt-sel-input" data-field="author" placeholder="span.author" value="">
+          <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="author" placeholder="span.author" value="">
           <button type="button" class="btn-validate" onclick="validateField('author',this)">Test</button>
         </div>
         <div class="validation-result" style="display:none"></div>
@@ -2199,7 +2239,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
       <div class="form-group">
         <div class="form-label" style="display:flex;align-items:center">${T('Category')} ${optCb('category')}</div>
         <div class="selector-row">
-          <input type="text" class="form-input gt-sel-input" data-field="category" placeholder="a.category" value="">
+          <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="category" placeholder="a.category" value="">
           <button type="button" class="btn-validate" onclick="validateField('category',this)">Test</button>
         </div>
         <div class="validation-result" style="display:none"></div>
@@ -2207,7 +2247,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
       <div class="form-group">
         <div class="form-label" style="display:flex;align-items:center">${T('Summary')} ${optCb('summary')}</div>
         <div class="selector-row">
-          <input type="text" class="form-input gt-sel-input" data-field="summary" placeholder="p.lead" value="">
+          <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="summary" placeholder="p.lead" value="">
           <button type="button" class="btn-validate" onclick="validateField('summary',this)">Test</button>
         </div>
         <div class="validation-result" style="display:none"></div>
@@ -2221,7 +2261,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
         </label>
       </div>
       <div class="selector-row">
-        <input type="text" class="form-input gt-sel-input" data-field="images" placeholder="figure img, div.photo img">
+        <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="images" placeholder="figure img, div.photo img">
         <button type="button" class="btn-validate" onclick="validateField('images',this)">Test</button>
       </div>
       <div class="validation-result" style="display:none"></div>
@@ -2234,7 +2274,7 @@ function _renderGTArticleFallback(selectors, optionalFields) {
         </label>
       </div>
       <div class="selector-row">
-        <input type="text" class="form-input gt-sel-input" data-field="related_links" placeholder="li.related a[href]">
+        <input autocomplete="off" type="text" class="form-input gt-sel-input" data-field="related_links" placeholder="li.related a[href]">
         <button type="button" class="btn-validate" onclick="validateField('related_links',this)">Test</button>
       </div>
       <div class="validation-result" style="display:none"></div>
@@ -2261,6 +2301,7 @@ function _addGTLinkSelector(list, value = '') {
 
   const input = document.createElement('input');
   input.type        = 'text';
+  input.autocomplete = 'off';
   input.className   = 'form-input gt-link-selector-input';
   input.placeholder = T('e.g. {example}', {example: 'h2.c-article__title a[href]'});
   input.value       = value;
@@ -2595,9 +2636,11 @@ async function addPage() {
 }
 
 // ── BULK ADD PAGES ──────────────────────────────────────
+let _baddAdded = 0;   // pages added since the window opened: the page list is refreshed when it closes
 
 function openBulkAddModal() {
   if (!activeDomain) { showToast(T('Select a site first'), 'err'); return; }
+  _baddAdded = 0;
   const overlay = document.getElementById('baddOverlay');
   overlay.classList.add('open');
   _baddShowStep(1);
@@ -2614,9 +2657,18 @@ function openBulkAddModal() {
   if (all.length) baddLoadIframe();
 }
 
-function closeBulkAddModal() {
+async function closeBulkAddModal() {
   _baddStopPicker();
   document.getElementById('baddOverlay').classList.remove('open');
+  // however the window is closed (✕, Close, Done), newly downloaded pages appear in the list
+  if (_baddAdded > 0 && activeDomain) {
+    const added = _baddAdded;
+    _baddAdded = 0;
+    await selectSite(activeDomain);
+    await loadSites();
+    return added;
+  }
+  return 0;
 }
 
 function _baddShowStep(n) {
@@ -2763,6 +2815,7 @@ async function baddDownload() {
       const statusEl = row.querySelector('.badd-status');
       if (data.success) {
         ok++;
+        _baddAdded++;
         statusEl.className = 'badd-status badd-result-ok';
         statusEl.textContent = `✓ ${data.filename}`;
       } else {
@@ -2781,9 +2834,8 @@ async function baddDownload() {
 }
 
 async function baddFinish() {
-  closeBulkAddModal();
-  await selectSite(activeDomain);
-  showToast(T('Pages added ✓'), 'ok');
+  const added = await closeBulkAddModal();
+  if (added) showToast(T('Pages added ✓'), 'ok');
 }
 
 function _escHtml(s) {
@@ -3045,7 +3097,7 @@ function _renderAnnotForm(existingSelectors) {
           <span style="font-size:9px;color:var(--text3);font-family:var(--mono);margin-left:4px">${fdef.type || 'text'}</span>
         </div>
         <div class="selector-row">
-          <input type="text" class="form-input annot-sel-input" data-field="${fname}"
+          <input autocomplete="off" type="text" class="form-input annot-sel-input" data-field="${fname}"
             placeholder="${_selectorPlaceholder(fname, fdef.type)}">
           <button type="button" class="btn-validate" onclick="validateAnnotField('${fname}',this)">Test</button>
         </div>
@@ -3772,6 +3824,7 @@ let _bulkResults   = [];   // last test results
 let _bulkFieldKeys = [];   // column order
 let _bulkOptKeys   = new Set();
 let _bulkLayoutId  = null;
+let _bulkLastPicked = null; // pages checked for the last test: kept when the list is shown again
 
 function openBulkTestModal() {
   if (!activeDomain) { showToast(T('Select a site first'), 'err'); return; }
@@ -3788,11 +3841,59 @@ function openBulkTestModal() {
   let src = null;
   try { src = localStorage.getItem('llmwb_bulk_source'); } catch (e) {}
   document.getElementById('bulkRuleSource').value = src || (currentUserRole === 'admin' ? 'gt' : 'mine');
-  document.getElementById('bulkBody').innerHTML =
-    '<div style="color:var(--text3);font-size:13px;text-align:center;padding:40px">' + T('Select a layout and press "Test".') + '</div>';
+  _bulkLastPicked = null;
+  _bulkRenderPageList();
+  document.getElementById('bulkOverlay').classList.add('open');
+}
+
+// Pages that can be tested: all pages of the site, without the already assigned ones unless the option is on
+function _bulkCandidatePages() {
+  const assignments  = groundTruth.page_assignments || {};
+  const sp           = _sitePages || {};
+  const inclAssigned = document.getElementById('bulkIncludeAssigned').checked;
+  return [...(sp.homepage||[]), ...(sp.article||[]), ...(sp.listing||[])].sort()
+    .filter(f => inclAssigned || !(assignments[f] && !assignments[f].skipped));
+}
+
+// Before the test: the pages with check boxes; the test runs only on the checked ones
+function _bulkRenderPageList() {
+  const assignments = groundTruth.page_assignments || {};
+  const files       = _bulkCandidatePages();
+  _bulkResults = [];
   document.getElementById('bulkFooter').style.display = 'none';
   document.getElementById('bulkStatusText').textContent = '';
-  document.getElementById('bulkOverlay').classList.add('open');
+  if (!files.length) {
+    document.getElementById('bulkBody').innerHTML =
+      '<div style="color:var(--text3);text-align:center;padding:40px">' + T('No pages to test.') + '<br><span style="font-size:11px">' + T('Check the "Include already assigned pages" option.') + '</span></div>';
+    return;
+  }
+  let html = '<table class="bulk-table"><thead><tr>';
+  html += `<th style="width:28px;text-align:center"><input type="checkbox" id="bulkPickAll" checked onchange="_bulkPickToggleAll(this.checked)" title="${T('Select all')}"></th>`;
+  html += '<th>' + T('Page') + '</th></tr></thead><tbody>';
+  files.forEach(f => {
+    const a = assignments[f];
+    const badge = a && !a.skipped && a.layout_id ? `<span class="bulk-assigned-badge">${_escHtml(a.layout_id)}</span>` : '';
+    const on = !_bulkLastPicked || _bulkLastPicked.has(f);
+    html += `<tr><td style="text-align:center"><input type="checkbox" class="bulk-pick-cb" data-file="${_escAttr(f)}" ${on ? 'checked' : ''} onchange="_bulkPickUpdateCount()"></td>`;
+    html += `<td class="fname">${_escHtml(f)}${badge}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('bulkBody').innerHTML = html;
+  _bulkPickUpdateCount();
+}
+
+function _bulkPickToggleAll(checked) {
+  document.querySelectorAll('.bulk-pick-cb').forEach(cb => cb.checked = checked);
+  _bulkPickUpdateCount();
+}
+
+function _bulkPickUpdateCount() {
+  const all     = document.querySelectorAll('.bulk-pick-cb').length;
+  const checked = document.querySelectorAll('.bulk-pick-cb:checked').length;
+  const head    = document.getElementById('bulkPickAll');
+  if (head) { head.checked = checked === all; head.indeterminate = checked > 0 && checked < all; }
+  document.getElementById('bulkStatusText').textContent =
+    T('{n} of {total} pages will be tested', {n: checked, total: all});
 }
 
 function closeBulkTestModal() {
@@ -3802,25 +3903,20 @@ function closeBulkTestModal() {
 async function runBulkTest() {
   if (!activeDomain) return;
   const layoutId      = document.getElementById('bulkLayoutSelect').value;
-  const inclAssigned  = document.getElementById('bulkIncludeAssigned').checked;
   _bulkLayoutId       = layoutId;
-
   const assignments   = groundTruth.page_assignments || {};
-  const sp            = _sitePages || {};
-  const allFiles      = [...(sp.homepage||[]), ...(sp.article||[]), ...(sp.listing||[])].sort();
 
-  // collect filenames to test
-  const filenames = allFiles.filter(f => {
-    const asgn = assignments[f];
-    if (!inclAssigned && asgn && !asgn.skipped) return false;
-    return true;
-  });
-
-  if (!filenames.length) {
-    document.getElementById('bulkBody').innerHTML =
-      '<div style="color:var(--text3);text-align:center;padding:40px">' + T('No pages to test.') + '<br><span style="font-size:11px">' + T('Check the "Include already assigned pages" option.') + '</span></div>';
+  // the pages checked in the list; after a test (the list is gone) the list is shown again first
+  const picks = document.querySelectorAll('.bulk-pick-cb');
+  if (!picks.length) {
+    _bulkRenderPageList();
+    if (document.querySelectorAll('.bulk-pick-cb').length)
+      showToast(T('Check the pages to test, then press "Test" again'), 'ok');
     return;
   }
+  const filenames = [...picks].filter(cb => cb.checked).map(cb => cb.dataset.file);
+  if (!filenames.length) { showToast(T('No pages selected'), 'err'); return; }
+  _bulkLastPicked = new Set(filenames);
 
   document.getElementById('bulkStatusText').textContent = T('Testing {n} pages…', {n: filenames.length});
   document.getElementById('bulkBody').innerHTML =
@@ -3936,24 +4032,35 @@ async function bulkAssign() {
   btn.textContent = '⏳ ' + T('Assigning…');
 
   let done = 0;
+  const failed = [];   // [filename, error]
   for (const cb of checkboxes) {
     const filename = cb.dataset.file;
-    await fetch('/api/page/assign', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ domain: activeDomain, filename, layout_id: layoutId }),
-    });
+    const err = await _postAssign({ domain: activeDomain, filename, layout_id: layoutId, skipped: false });
+    if (err) { failed.push([filename, err]); continue; }
     if (!groundTruth.page_assignments) groundTruth.page_assignments = {};
     groundTruth.page_assignments[filename] = { layout_id: layoutId, skipped: false };
     updatePageTab(filename, 'assigned');
+    cb.checked = false;
     done++;
   }
 
-  showToast(T('{n} pages assigned to "{layout}"', {n: done, layout: layoutId}) + ' ✓', 'ok');
-  closeBulkTestModal();
+  btn.textContent = '✓ ' + T('Assign selected');
   renderAssignPanel();
   renderLayouts();
+  updateSiteStats();
   await loadStats();
+  if (!failed.length) {
+    showToast(T('{n} pages assigned to "{layout}"', {n: done, layout: layoutId}) + ' ✓', 'ok');
+    closeBulkTestModal();
+    return;
+  }
+  // keep the window open: the pages that failed stay checked, each with its error
+  failed.forEach(([filename, err]) => {
+    const cell = document.querySelector(`.bulk-row-cb[data-file="${CSS.escape(filename)}"]`)?.closest('tr')?.lastElementChild;
+    if (cell) { cell.className = 'bulk-status-fail'; cell.textContent = '✗ ' + err; }
+  });
+  _bulkUpdateCount();
+  showToast(T('{ok} pages assigned, {fail} failed: {msg}', {ok: done, fail: failed.length, msg: failed[0][1]}), 'err');
 }
 
 // ---------------------------------------------------------------------------
@@ -4123,7 +4230,7 @@ init();
           <select id="baddSourceFile" class="picker-attr-select" style="font-size:12px;padding:5px 10px;min-width:180px" onchange="baddLoadIframe()"></select>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:200px">
-          <input id="baddSelector" type="text" class="form-input" placeholder="{{ T('CSS selector (e.g. h2 a[href])') }}" style="flex:1;font-size:12px;padding:5px 10px;font-family:var(--mono)" oninput="baddSelectorChange()" value="a[href]">
+          <input autocomplete="off" id="baddSelector" type="text" class="form-input" placeholder="{{ T('CSS selector (e.g. h2 a[href])') }}" style="flex:1;font-size:12px;padding:5px 10px;font-family:var(--mono)" oninput="baddSelectorChange()" value="a[href]">
           <button type="button" class="btn-picker" style="padding:5px 9px;font-size:13px" title="{{ T('Select element') }}" onclick="baddStartPicker()">🎯</button>
           <button type="button" class="btn btn-primary" style="padding:5px 14px;font-size:12px;white-space:nowrap" onclick="baddExtract()">▶ {{ T("Extract") }}</button>
         </div>
@@ -4179,7 +4286,7 @@ init();
     <div class="bulk-toolbar">
       <div style="display:flex;align-items:center;gap:8px">
         <label style="font-size:12px;color:var(--text2)">{{ T("Layout") }}:</label>
-        <select id="bulkLayoutSelect" class="picker-attr-select" title="{{ T('Layout to test') }}" style="font-size:12px;padding:5px 10px"></select>
+        <select id="bulkLayoutSelect" class="picker-attr-select" title="{{ T('Layout to test') }}" style="font-size:12px;padding:5px 10px" onchange="_bulkRenderPageList()"></select>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
         <label style="font-size:12px;color:var(--text2)">{{ T("Rules") }}:</label>
@@ -4191,14 +4298,13 @@ init();
         </select>
       </div>
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer;user-select:none">
-        <input type="checkbox" id="bulkIncludeAssigned" style="margin:0">
+        <input type="checkbox" id="bulkIncludeAssigned" style="margin:0" onchange="_bulkRenderPageList()">
         {{ T("Include already assigned pages") }}
       </label>
       <button type="button" class="btn btn-primary" style="padding:5px 14px;font-size:12px" onclick="runBulkTest()">▶ {{ T("Test") }}</button>
       <span id="bulkStatusText" style="font-size:11px;color:var(--text3);font-family:var(--mono)"></span>
     </div>
     <div class="bulk-body" id="bulkBody">
-      <div style="color:var(--text3);font-size:13px;text-align:center;padding:40px">{{ T("Select a layout and press \"Test\".") }}</div>
     </div>
     <div class="bulk-footer" id="bulkFooter" style="display:none">
       <span id="bulkSelCount" style="font-size:12px;color:var(--text3);margin-right:auto"></span>
@@ -4222,7 +4328,7 @@ init();
       </div>
       <div class="mcp-field">
         <label class="mcp-label">Model <span class="mcp-label-hint">({{ T("empty = default") }})</span></label>
-        <input id="mcpModel" class="mcp-input" type="text" placeholder="{{ T('the default model is used') }}">
+        <input autocomplete="off" id="mcpModel" class="mcp-input" type="text" placeholder="{{ T('the default model is used') }}">
       </div>
       <div class="mcp-field">
         <label class="mcp-label">{{ T("Strategy") }}</label>
@@ -4251,11 +4357,13 @@ init();
     <div class="login-logo">◈</div>
     <div class="login-title">WebRuleBench</div>
     <div class="login-sub">{{ T("Annotation Tool") }}</div>
-    <input id="loginInput" type="text" class="login-input" placeholder="{{ T('Username...') }}"
-      onkeydown="if(event.key==='Enter') document.getElementById('tokenInput').focus()">
-    <input id="tokenInput" type="password" class="login-input mb" placeholder="Token..."
-      onkeydown="if(event.key==='Enter') doLogin()">
-    <button type="button" class="btn-login-submit" onclick="doLogin()">{{ T("Log in") }}</button>
+    {# A form of their own: the browser keeps the saved user name to these two fields and does not put it into the page's search boxes #}
+    <form id="loginForm" style="display:contents" autocomplete="on" onsubmit="event.preventDefault(); doLogin()">
+    <input id="loginInput" name="username" type="text" class="login-input" autocomplete="username" placeholder="{{ T('Username...') }}"
+      onkeydown="if(event.key==='Enter') { event.preventDefault(); document.getElementById('tokenInput').focus() }">
+    <input id="tokenInput" name="token" type="password" class="login-input mb" autocomplete="current-password" placeholder="Token...">
+    <button type="submit" class="btn-login-submit">{{ T("Log in") }}</button>
+    </form>
   </div>
 </div>
 </body>

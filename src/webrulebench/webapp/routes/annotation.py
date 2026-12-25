@@ -295,7 +295,16 @@ def api_assign_page():
     layout_id = data.get("layout_id")  # None if skipped
     skipped   = data.get("skipped", False)
 
+    if not domain or not filename:
+        return jsonify({"success": False, "error": _t("domain and filename are required")}), 400
+    if not (DATASET_DIR / domain / filename).is_file():
+        return jsonify({"success": False, "error": _t("File not found")}), 404
     ann = load_user_annotation(domain, username)
+    if not skipped:
+        if not layout_id:
+            return jsonify({"success": False, "error": _t("Select a layout first")}), 400
+        if layout_id not in load_ground_truth(domain).get("layouts", {}) and layout_id not in ann.get("layouts", {}):
+            return jsonify({"success": False, "error": _t("Layout not found")}), 404
     ann.setdefault("page_assignments", {})[filename] = {
         "layout_id": layout_id,
         "skipped":   skipped,

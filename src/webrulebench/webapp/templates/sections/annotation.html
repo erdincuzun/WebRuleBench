@@ -10,7 +10,7 @@
 
 {% block content %}
 <div class="toolbar">
-  <input type="search" id="q" class="picker" placeholder="{{ T('Search domain, name or country...') }}">
+  <input autocomplete="off" type="search" id="q" class="picker" placeholder="{{ T('Search domain, name or country...') }}">
   <select id="status" title="{{ T('Status') }}">
     <option value="">{{ T("All statuses") }}</option>
     <option value="gt">{{ T("GT transferred") }}</option>

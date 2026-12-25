@@ -123,9 +123,9 @@ function renderPanel() {
       <p class="muted">${T('Deliberately plain: it only states the task, the fields to find (with their descriptions from the template) and the output format.')}
         ${T('To change it, {link}; to try more detailed rules, copy it and create a new prompt (example: the "Detailed rules" prompts).', {link: `<a href="/schema/${encodeURIComponent(TID)}" style="color:var(--accent)">${T('edit the template')}</a>`})}</p>
       <div class="lbl">${T('System prompt')}</div>
-      <textarea class="prompt-ta" readonly spellcheck="false">${Hub.esc(a.system)}</textarea>
+      <textarea autocomplete="off" class="prompt-ta" readonly spellcheck="false">${Hub.esc(a.system)}</textarea>
       <div class="lbl">${T('User prompt')}</div>
-      <textarea class="prompt-ta short" readonly spellcheck="false">${Hub.esc(a.user)}</textarea>`;
+      <textarea autocomplete="off" class="prompt-ta short" readonly spellcheck="false">${Hub.esc(a.user)}</textarea>`;
     return;
   }
 
@@ -142,17 +142,17 @@ function renderPanel() {
       ${ro ? `<span class="pill">🔒 ${T('read-only')}</span>` : ''}
     </div>
     <div class="form-row">
-      <label class="grow">${T('Name')}<input type="text" id="pName" value="${Hub.esc(p.name || '')}" placeholder="${T('e.g. short rules + few-shot')}" ${dis}></label>
+      <label class="grow">${T('Name')}<input autocomplete="off" type="text" id="pName" value="${Hub.esc(p.name || '')}" placeholder="${T('e.g. short rules + few-shot')}" ${dis}></label>
       <div class="form-field">${T('Rule language')} ${seg(p.rule_type, 'draftRt', ro)}</div>
     </div>
     <div class="form-row">
-      <label class="grow">${T('Note (optional — what does this prompt try?)')}<input type="text" id="pNotes" value="${Hub.esc(p.notes || '')}" ${dis}></label>
+      <label class="grow">${T('Note (optional — what does this prompt try?)')}<input autocomplete="off" type="text" id="pNotes" value="${Hub.esc(p.notes || '')}" ${dis}></label>
     </div>
     <div class="lbl">${T('System prompt')}
       ${ro ? '' : `<button class="btn sm" onclick="fillAuto()">↺ ${T('Fill with the automatic prompt ({rt})', {rt: Hub.esc(p.rule_type)})}</button>`}</div>
-    <textarea class="prompt-ta" id="pSystem" spellcheck="false" ${dis}>${Hub.esc(p.system_prompt || '')}</textarea>
+    <textarea autocomplete="off" class="prompt-ta" id="pSystem" spellcheck="false" ${dis}>${Hub.esc(p.system_prompt || '')}</textarea>
     <div class="lbl">${T('User prompt')} <span class="muted" style="text-transform:none;letter-spacing:0">— ${T('{domain} and {skeleton} placeholders; for a literal curly brace use {braces}', {domain: '<span class="mono">{domain}</span>', skeleton: '<span class="mono">{skeleton}</span>', braces: '<span class="mono">{{ '{{ }}' }}</span>'})}</span></div>
-    <textarea class="prompt-ta short" id="pUser" spellcheck="false" ${dis}>${Hub.esc(p.user_prompt || '')}</textarea>
+    <textarea autocomplete="off" class="prompt-ta short" id="pUser" spellcheck="false" ${dis}>${Hub.esc(p.user_prompt || '')}</textarea>
     <div class="sticky-actions">
       ${ro ? '' : `<button class="btn primary" onclick="save()">💾 ${isNew ? T('Create') : T('Save')}</button>`}
       ${isNew ? '' : `<button class="btn" onclick="duplicate()">📋 ${T('Duplicate')}</button>`}

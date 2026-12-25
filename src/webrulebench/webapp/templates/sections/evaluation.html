@@ -4,7 +4,7 @@
   <a class="btn primary" href="/evaluation/quick">⚡ {{ T("Quick test") }}</a>
   <a class="btn primary" href="/evaluation/new">⚖ {{ T("Comparative experiment") }}</a>
   <button type="button" class="btn" id="cmpBtn" disabled onclick="compare()">⚖ {{ T("Compare (select 2)") }}</button>
-  <input type="search" id="q" class="picker" placeholder="{{ T('Search name, model, owner...') }}">
+  <input autocomplete="off" type="search" id="q" class="picker" placeholder="{{ T('Search name, model, owner...') }}">
   <span class="muted" id="count"></span>
   <a class="btn sm" href="/settings/llm-models" style="margin-left:auto">⚙ {{ T("LLM Models") }}</a>
   <a class="btn sm" data-admin href="/annotate?open=mcp">⚙ {{ T("MCP settings") }}</a>

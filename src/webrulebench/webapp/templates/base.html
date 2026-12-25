@@ -39,11 +39,13 @@
   <div class="login-box">
     <div class="login-logo">◈</div>
     <div class="login-title">WebRuleBench</div>
-    <input id="hubLoginUser" type="text" placeholder="{{ T('Username...') }}"
-      onkeydown="if(event.key==='Enter') document.getElementById('hubLoginToken').focus()">
-    <input id="hubLoginToken" type="password" placeholder="Token..."
-      onkeydown="if(event.key==='Enter') Hub.login()">
-    <button type="button" class="btn primary" onclick="Hub.login()">{{ T("Log in") }}</button>
+    {# A form of their own: the browser keeps the saved user name to these two fields and does not put it into the page's search boxes #}
+    <form id="hubLoginForm" style="display:contents" autocomplete="on" onsubmit="event.preventDefault(); Hub.login()">
+    <input id="hubLoginUser" name="username" type="text" autocomplete="username" placeholder="{{ T('Username...') }}"
+      onkeydown="if(event.key==='Enter') { event.preventDefault(); document.getElementById('hubLoginToken').focus() }">
+    <input id="hubLoginToken" name="token" type="password" autocomplete="current-password" placeholder="Token...">
+    <button type="submit" class="btn primary">{{ T("Log in") }}</button>
+    </form>
     <div class="login-lang">{% include "_lang_switch.html" %}</div>
     <div class="login-err" id="hubLoginErr"></div>
   </div>

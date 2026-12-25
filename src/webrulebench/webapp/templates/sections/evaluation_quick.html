@@ -12,7 +12,7 @@
 <div class="panel" style="margin-bottom:18px">
   <div class="form-row">
     <label class="grow">{{ T("Model") }}<select id="fModel"></select></label>
-    <label class="grow">{{ T("Layout") }}<input type="search" id="fLayout" list="layoutList" placeholder="{{ T('search site or layout (e.g. 20minutos)') }}"><datalist id="layoutList"></datalist></label>
+    <label class="grow">{{ T("Layout") }}<input autocomplete="off" type="search" id="fLayout" list="layoutList" placeholder="{{ T('search site or layout (e.g. 20minutos)') }}"><datalist id="layoutList"></datalist></label>
     <div class="form-field">{{ T("Rule language") }} <span class="seg" id="fRule"></span></div>
   </div>
   <div class="toolbar" style="margin:0">
@@ -114,7 +114,7 @@ function render() {
         <td class="mono" style="font-size:10px">${Object.entries(labelsOf(f)).map(([x, n]) => `${x} ${n}`).join(' · ')}</td></tr>`).join('')}</tbody>
     </table></div>
     <div class="sticky-actions">
-      <input type="text" id="saveName" placeholder="${T('Name (empty = automatic)')}" style="width:300px">
+      <input autocomplete="off" type="text" id="saveName" placeholder="${T('Name (empty = automatic)')}" style="width:300px">
       <button type="button" class="btn primary" onclick="save()">💾 ${T('Save as experiment')}</button>
       <button type="button" class="btn" onclick="viewPrompt()">👁 ${T('Prompt used')}</button>
       <button type="button" class="btn" onclick="viewRaw()">🧾 ${T('Raw response')}</button>

@@ -31,32 +31,32 @@
         <label class="grow">{{ T("Start from a preset") }}<select id="ePreset"></select></label>
       </div>
       <div class="form-row">
-        <label style="width:190px">{{ T("Name") }}<input type="text" id="eName" placeholder="{{ T('e.g. openrouter') }}"></label>
+        <label style="width:190px">{{ T("Name") }}<input autocomplete="off" type="text" id="eName" placeholder="{{ T('e.g. openrouter') }}"></label>
         <label style="width:190px">{{ T("API type") }}<select id="eApi"></select></label>
-        <label class="grow">{{ T("Note") }}<input type="text" id="eNotes" placeholder="{{ T('e.g. 40 requests per minute limit') }}"></label>
+        <label class="grow">{{ T("Note") }}<input autocomplete="off" type="text" id="eNotes" placeholder="{{ T('e.g. 40 requests per minute limit') }}"></label>
       </div>
       <div class="muted" id="apiHint" style="margin:-6px 0 10px"></div>
       <div class="form-row">
-        <label class="grow">URL<input type="text" id="eUrl" placeholder="https://…/v1"></label>
-        <label style="width:150px" title="{{ T('How long to wait for one LLM call; raise it for long inputs and thinking models. Not sent to the model.') }}">{{ T("Timeout (s)") }}<input type="text" id="eTimeout" placeholder="180"></label>
+        <label class="grow">URL<input autocomplete="off" type="text" id="eUrl" placeholder="https://…/v1"></label>
+        <label style="width:150px" title="{{ T('How long to wait for one LLM call; raise it for long inputs and thinking models. Not sent to the model.') }}">{{ T("Timeout (s)") }}<input autocomplete="off" type="text" id="eTimeout" placeholder="180"></label>
       </div>
       <div class="form-row">
-        <label style="width:260px">{{ T("Key variable") }}<input type="text" id="eEnvKey" placeholder="{{ T('e.g. OPENROUTER_API_KEY') }}"></label>
+        <label style="width:260px">{{ T("Key variable") }}<input autocomplete="off" type="text" id="eEnvKey" placeholder="{{ T('e.g. OPENROUTER_API_KEY') }}"></label>
         <label class="grow">{{ T("API key") }} <span id="keyState" style="text-transform:none;letter-spacing:0"></span>
           <input type="password" id="eKey" placeholder="{{ T('type to change — unchanged if left empty') }}" autocomplete="new-password"></label>
       </div>
       <div class="form-row">
-        <label class="grow">{{ T("Default model") }}<input type="text" id="eDefault" list="eModelList" placeholder="{{ T('e.g. llama-3.3-70b-versatile') }}"><datalist id="eModelList"></datalist></label>
+        <label class="grow">{{ T("Default model") }}<input autocomplete="off" type="text" id="eDefault" list="eModelList" placeholder="{{ T('e.g. llama-3.3-70b-versatile') }}"><datalist id="eModelList"></datalist></label>
       </div>
       <div class="lbl" id="modelsLbl">{{ T("Model list (one model per line)") }}</div>
-      <textarea class="prompt-ta short" id="eModels" spellcheck="false" style="min-height:90px"></textarea>
+      <textarea autocomplete="off" class="prompt-ta short" id="eModels" spellcheck="false" style="min-height:90px"></textarea>
       <div class="lbl">{{ T("Generation parameters") }} <span class="muted" style="text-transform:none;letter-spacing:0">— {{ T("empty = provider default; saved in experiments") }}</span></div>
       <div class="form-row">
-        <label style="width:110px">temperature<input type="text" id="p_temperature"></label>
-        <label style="width:110px">top_p<input type="text" id="p_top_p"></label>
-        <label style="width:110px">max_tokens<input type="text" id="p_max_tokens"></label>
-        <label style="width:110px" class="p-local">seed<input type="text" id="p_seed"></label>
-        <label style="width:110px" class="p-ollama">num_ctx<input type="text" id="p_num_ctx"></label>
+        <label style="width:110px">temperature<input autocomplete="off" type="text" id="p_temperature"></label>
+        <label style="width:110px">top_p<input autocomplete="off" type="text" id="p_top_p"></label>
+        <label style="width:110px">max_tokens<input autocomplete="off" type="text" id="p_max_tokens"></label>
+        <label style="width:110px" class="p-local">seed<input autocomplete="off" type="text" id="p_seed"></label>
+        <label style="width:110px" class="p-ollama">num_ctx<input autocomplete="off" type="text" id="p_num_ctx"></label>
       </div>
       <div class="login-err" id="eErr"></div>
       <div class="toolbar" style="margin:0">
@@ -75,11 +75,11 @@
     <div class="modal-content">
       <p class="muted">{{ T("An empty value uses the backend's setting (shown faded inside the field). It applies only to this model; the combined values are saved in experiments.") }}</p>
       <div class="form-row">
-        <label style="width:110px">temperature<input type="text" id="mp_temperature"></label>
-        <label style="width:110px">top_p<input type="text" id="mp_top_p"></label>
-        <label style="width:110px">max_tokens<input type="text" id="mp_max_tokens"></label>
-        <label style="width:110px">seed<input type="text" id="mp_seed"></label>
-        <label style="width:110px">num_ctx<input type="text" id="mp_num_ctx"></label>
+        <label style="width:110px">temperature<input autocomplete="off" type="text" id="mp_temperature"></label>
+        <label style="width:110px">top_p<input autocomplete="off" type="text" id="mp_top_p"></label>
+        <label style="width:110px">max_tokens<input autocomplete="off" type="text" id="mp_max_tokens"></label>
+        <label style="width:110px">seed<input autocomplete="off" type="text" id="mp_seed"></label>
+        <label style="width:110px">num_ctx<input autocomplete="off" type="text" id="mp_num_ctx"></label>
         <label style="width:110px" title="{{ T('Only for thinking models: false makes the model answer without thinking') }}">think<select id="mp_think"><option value="">{{ T("model default") }}</option><option value="false">false</option><option value="true">true</option></select></label>
       </div>
       <div class="muted" id="mpNote"></div>
